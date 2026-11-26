@@ -35,6 +35,17 @@ class MoneyTest {
     }
 
     @Test
+    void rejectsNonUppercaseOrMalformedCurrencyCode() {
+        // lowercase is the dangerous case: "jpy" would miss the uppercase ZERO_DECIMAL set and be
+        // treated as 2-decimal, inflating a yen amount 100x at the fromMajor boundary. Reject it.
+        assertThatThrownBy(() -> Money.of(500, "jpy")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Money.fromMajor(new BigDecimal("500"), "jpy")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> Money.of(1, "US")).isInstanceOf(IllegalArgumentException.class);   // too short
+        assertThatThrownBy(() -> Money.of(1, "US1")).isInstanceOf(IllegalArgumentException.class);  // digit
+        assertThatThrownBy(() -> Money.of(1, null)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void minorUnitDigitsKnowsTheIso4217Exceptions() {
         assertThat(Money.minorUnitDigits("JPY")).isZero();
         assertThat(Money.minorUnitDigits("KWD")).isEqualTo(3);

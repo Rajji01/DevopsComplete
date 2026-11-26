@@ -3,6 +3,7 @@ package com.shopflow.ledger.domain;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Money as (minor units, currency) — never a float/double (the classic payments filter question).
@@ -17,10 +18,25 @@ import java.util.Set;
  */
 public record Money(long minorUnits, String currency) {
 
+    private static final Pattern ISO_4217_CODE = Pattern.compile("[A-Z]{3}");
+
     public Money {
-        if (currency == null || currency.length() != 3) {
-            throw new IllegalArgumentException("ISO-4217 3-letter currency required, got: " + currency);
+        requireCurrencyCode(currency);
+    }
+
+    /**
+     * A currency code must be three UPPERCASE A-Z letters. The uppercase requirement is not cosmetic:
+     * {@link #minorUnitDigits} matches against uppercase sets, so a lowercase "jpy" would silently fall
+     * through to the default 2 digits and inflate the amount 100x at the {@link #fromMajor} boundary —
+     * the exact minor-unit bug the ISO-exponent lookup exists to prevent. Reject it loudly instead of
+     * mis-scaling (same "cross-currency is a programming error, not a silent coercion" rule as the rest
+     * of this type). Shared by {@link FxRate} so base/quote get the identical guard.
+     */
+    static String requireCurrencyCode(String currency) {
+        if (currency == null || !ISO_4217_CODE.matcher(currency).matches()) {
+            throw new IllegalArgumentException("currency must be a 3-letter uppercase ISO-4217 code, got: " + currency);
         }
+        return currency;
     }
 
     public static Money of(long minorUnits, String currency) {

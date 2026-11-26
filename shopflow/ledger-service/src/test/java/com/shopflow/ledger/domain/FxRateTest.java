@@ -20,6 +20,15 @@ class FxRateTest {
     }
 
     @Test
+    void rejectsLowercaseOrMalformedCurrencyCodes() {
+        // same uppercase-ISO guard as Money: a lowercase leg would mis-scale on conversion
+        assertThatThrownBy(() -> new FxRate("usd", "INR", new BigDecimal("83.50"), T))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new FxRate("USD", "inr", new BigDecimal("83.50"), T))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     void roundingIsHalfEvenAtTheQuoteMinorUnit() {
         FxRate usdInr = new FxRate("USD", "INR", new BigDecimal("83.335"), T);
         // 1.00 USD * 83.335 = 83.335 -> 8333.5 paise -> HALF_EVEN -> 8334 (4 is even)

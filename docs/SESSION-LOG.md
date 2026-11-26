@@ -6,6 +6,16 @@ Rule: naya entry **sabse upar** add karo (newest first), is line ke theek neeche
 
 ---
 
+## 2026-11-26 — CLI (Opus 4.8) — pulled master, then self-walk Walk 160 (FX currency-code guard)
+**Branch:** `claude/modest-bardeen-r4czhv` (force-synced to `master` @ `1d38b67` on Abhishek's word), then new work on top.
+**Hua:**
+- **Pull/sync:** is web branch Walk 7 pe stale thi; master Walk 159 pe (aur master mein mera Walk 7 kaam already tha). Reset-to-master (Abhishek chose) + `--force-with-lease` push → local = remote = master. Purani Walk-7 history reflog/safe.
+- **Walk 160 (REAL BUG):** FX ledger sweep. `Money`/`FxRate` currency code sirf `length()==3` validate karte the, uppercase nahi. `minorUnitDigits` uppercase sets pe match karta hai → lowercase `"jpy"` → default 2 digits → `fromMajor(500,"jpy")`=50000 (JPY **100x**, Walk-148 bug lowercase se reopen), `POST /fx/convert` se reachable. Fix: shared `Money.requireCurrencyCode` (`[A-Z]{3}`) — Money ctor + FxRate ctor dono use karein; FxController request records pe `@Pattern("[A-Z]{3}")` bhi. 2 tests added. Detail: [`SELF-WALK.md`](SELF-WALK.md) Walk 160.
+**Verify:** JDK17 local vs module-21 → `javac` + standalone harness se prove kiya (lowercase throws; `JPY fromMajor(500)=500`; `ZZZ` static call = 2, purana test bachaa). Full module build + JUnit = CI.
+**Pending / next:** committed locally; **push Abhishek ke bole pe**. Deferred (scoped, not rushed): FX square-off **booking** (zero `FX_CLEARING` + post to `FX_GAIN_LOSS`), delayed-capture.
+
+---
+
 ## 2026-11-22 — CLI (Opus 4.8) — FX inc-4c foundation (Walks 148–152)
 **Branch:** `master`
 **Hua:** Fintech **inc-4c (FX)** ki domain foundation build ki — pure-domain, incremental, har step CI-green (settlement currency-blindness, Walk 141, ne yahan point kiya tha). Tracker: [`docs/fintech/README.md`](fintech/README.md) row 4c.
