@@ -328,6 +328,35 @@ scheme).
 
 ---
 
+## 14. Distributed atomic commit — 2PC (and why ShopFlow uses a saga) (`shopflow-2pc`)
+
+**Concept.** Make several nodes commit one transaction all-or-nothing. Phase 1: everyone prepares and votes
+YES/NO. Phase 2: commit iff all YES, else abort. Simple and correct — but *blocking*.
+
+**Where in ShopFlow.** `shopflow/shopflow-2pc`: `TwoPhaseCommit` (prepare/decide, with the in-doubt blocking
+problem demonstrated). It's the road **not** taken — the services run a Kafka **saga** (order → inventory →
+payment) instead.
+
+**Q: What's the blocking problem?** If the coordinator crashes after participants vote YES but before it sends
+the decision, each prepared participant is *in-doubt* — can't commit (someone might've voted NO), can't abort
+(all might've voted YES) — so it blocks, **holding locks**, until the coordinator recovers. That's why 2PC
+across services is dangerous.
+
+**Q: Why does ShopFlow use a saga instead of 2PC?** Microservices own separate databases; a cross-service 2PC
+would hold a DB lock on one service while waiting on another (the blocking SPOF). A saga commits each step
+locally and publishes an event; a later failure triggers a **compensating** action (refund, release stock).
+Trade: you lose isolation (half-done orders are observable) and must write/idempotently-handle every
+compensation — exactly what the order state machine + notification idempotent consumer do.
+
+**Q: 2PC vs saga in one line?** 2PC = atomic + isolated but blocking, for short txns in one trust domain; saga
+= non-blocking + available but eventually-consistent with no isolation, for long-running cross-service flows.
+
+**Common mistake.** Reaching for a distributed transaction (2PC/XA) across microservices — it reintroduces the
+coupling and blocking that microservices exist to avoid; or writing a saga without idempotent, actually-tested
+compensations.
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -347,5 +376,6 @@ scheme).
 | …serve read-heavy OLTP + range scans | B+tree (high-fanout, in-place) | `shopflow-btree` |
 | …let reads not block writes + prevent lost updates | MVCC / snapshot isolation | `shopflow-mvcc` |
 | …get full serializability under high contention | two-phase locking (+ deadlock detect) | `shopflow-2pl` |
+| …commit a transaction atomically across nodes | two-phase commit (vs saga) | `shopflow-2pc` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
