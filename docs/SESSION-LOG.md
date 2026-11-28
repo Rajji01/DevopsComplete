@@ -600,4 +600,7 @@ Then Abhishek: "khud decide kr, net se nayi cheez search kr, implement kr, fir n
 - **Walk 189 git:** committed `3230c70`, pushed after Walk 188 went **15/15 green**; CI **3/3 green** (docs-only).
 - **Walk 190 (debugging drill, docs):** new **`docs/debugging/D24-per-pod-rate-limit-multiplied.md`** — SRE drill, "per-user rate limit lets ~5× through, worse every scale-out" → per-pod in-memory counter × replica count; fix = shared atomic counter (Redis/GCRA), fail-open-vs-closed, why divide-by-N fails. Grounded in the repo's real Walk-146 Redis-limiter move; the per-instance-state-breaks-on-scaling trap (family with per-pod cache + D22 scheduler). README index D24 + status updated. Docs-only (CI path-filters to doc/lint).
 
-- **Walk 190 git:** built locally, uncommitted in the working tree; commit + push now (Walk 189 is green).
+- **Walk 190 git:** committed `e7c9e6d`, pushed after Walk 189 went **3/3 green**; CI **3/3 green** (docs-only).
+- **Walk 191 (debugging drill, docs):** new **`docs/debugging/D25-breaker-stuck-open.md`** — SRE drill, "orders fail fast 10 min after inventory recovered; breaker flaps OPEN⇄HALF_OPEN" → half-open trials keep failing on a **stale Service DNS** (rename in same deploy); breaker is the messenger. State machine, two root-cause families, low-traffic starvation, real fix vs tuning, why 5s/90% breaks both ways. Grounded in order-service resilience4j (Walks 39/56) + InventoryCircuitOpen/not_permitted (Walks 2/91/40) + `shopflow-resilience`. Completes the resilience/concurrency drill set (D23 write skew, D24 per-pod limiter, D25 breaker). README index D25 + status. Docs-only.
+
+- **Walk 191 git:** built locally, uncommitted in the working tree; commit + push now (Walk 190 is green).
