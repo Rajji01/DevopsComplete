@@ -417,6 +417,32 @@ the network partitions); the point of quorum/terms is that a minority partition 
 
 ---
 
+## 17. Tunable consistency — quorums (R + W > N) (`shopflow-quorum`)
+
+**Concept.** Replicate to N nodes; a write waits for W acks, a read for R responses. Force the quorums to
+overlap (`R + W > N`) and every read sees the latest acknowledged write — dial R/W to trade latency for
+consistency per operation (Cassandra/Riak/DynamoDB).
+
+**Where in ShopFlow.** `shopflow/shopflow-quorum`: `QuorumStore` (`R+W>N` check + read-repair). The middle of
+the consistency spectrum: `shopflow-raft` (strong, one leader) → quorum (tunable) → `shopflow-crdt` (eventual).
+
+**Q: Why does R + W > N give strong reads?** Quorum intersection again: a read quorum of R and a write quorum
+of W out of N must share ≥1 replica when R+W>N, and that replica has the latest write (take the max version).
+It's the same counting argument as Raft's one-leader-per-term.
+
+**Q: Give three useful (N,R,W) tunings.** (3,2,2) balanced default; (3,3,1) fast writes / read-all; (3,1,3)
+fast reads / write-all. (3,1,1) is fastest but weak (2 ≯ 3) — may read stale. Also `W>N/2` prevents two
+concurrent write quorums.
+
+**Q: What's a sloppy quorum?** Writing to the first N *reachable* nodes during a partition — trades the
+overlap guarantee for availability (the CAP choice made explicit). Read-repair + anti-entropy
+(`shopflow-merkle`) reconcile afterwards.
+
+**Common mistake.** Assuming "quorum" means strong — only `R+W>N` does; partial/sloppy quorums are eventually
+consistent. And thinking higher N alone helps consistency (it's the R+W relationship that matters).
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -440,5 +466,6 @@ the network partitions); the point of quorum/terms is that a minority partition 
 | …build a product search box with relevance | inverted index + TF-IDF | `shopflow-search` |
 | …suggest completions as the user types | trie autocomplete (top-k by weight) | `shopflow-search` |
 | …elect one leader / run on exactly one pod | Raft leader election (terms + quorum) | `shopflow-raft` |
+| …dial read/write consistency per operation | tunable quorum (R + W > N) | `shopflow-quorum` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
