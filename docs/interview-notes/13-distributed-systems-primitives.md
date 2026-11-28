@@ -390,6 +390,33 @@ forgetting IDF, so common words drown the signal; or using `LIKE 'pre%'` for typ
 
 ---
 
+## 16. Who's the leader? — Raft leader election (`shopflow-raft`)
+
+**Concept.** A cluster agrees on a single leader via **terms** (a logical clock, ≤1 leader each): a candidate
+bumps the term, votes for itself, and needs a **majority**; each node votes **once per term**; a higher term
+makes anyone step down. That combination gives **election safety** — at most one leader per term.
+
+**Where in ShopFlow.** `shopflow/shopflow-raft`: `RaftCluster` (election-safety core — terms, RequestVote,
+majority, step-down; log replication out of scope). The model behind a k8s `Lease` / etcd leader, and the
+"run this `@Scheduled` job on exactly one pod" problem the reconcilers hit (Walks 53/138).
+
+**Q: Why can't two nodes become leader in the same term?** A leader needs a majority and each node votes once
+per term, so two leaders would need two overlapping majorities — which must share a voter who only voted once.
+Contradiction. That's the whole safety argument.
+
+**Q: What stops an election from looping forever on split votes?** A **randomized** election timeout: on a
+tie, one node almost always times out first next round and wins alone before the others wake. Fixed timeouts
+would keep colliding.
+
+**Q: Election vs lock vs clock?** Leader election = *who decides* (one leader), distributed lock
+(`shopflow-lock`) = *who holds* a resource now, logical clock (`shopflow-clock`) = *what order* events
+happened. Different questions; interviewers conflate them.
+
+**Common mistake.** Rolling your own leader election with a timestamp or a single lock key (split-brain when
+the network partitions); the point of quorum/terms is that a minority partition *can't* elect a leader.
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -412,5 +439,6 @@ forgetting IDF, so common words drown the signal; or using `LIKE 'pre%'` for typ
 | …commit a transaction atomically across nodes | two-phase commit (vs saga) | `shopflow-2pc` |
 | …build a product search box with relevance | inverted index + TF-IDF | `shopflow-search` |
 | …suggest completions as the user types | trie autocomplete (top-k by weight) | `shopflow-search` |
+| …elect one leader / run on exactly one pod | Raft leader election (terms + quorum) | `shopflow-raft` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.

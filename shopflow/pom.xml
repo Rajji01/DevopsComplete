@@ -39,6 +39,7 @@
         <module>shopflow-2pl</module>
         <module>shopflow-2pc</module>
         <module>shopflow-search</module>
+        <module>shopflow-raft</module>
         <module>inventory-service</module>
         <module>order-service</module>
         <module>notification-service</module>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.shopflow</groupId>
+        <artifactId>shopflow-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>shopflow-raft</artifactId>
+    <name>shopflow-raft</name>
+    <description>Raft leader election: terms, RequestVote, one-vote-per-term, majority-wins, step-down on a
+        higher term — the election-safety core of the Raft consensus algorithm (how a cluster agrees on a
+        single leader, e.g. a k8s lease or a run-on-exactly-one-pod scheduler). Election only, modelled
+        deterministically. Pure Java, fully unit-tested.</description>
+
+    <!-- Pure Java; test deps inherited from the parent. -->
+</project>
