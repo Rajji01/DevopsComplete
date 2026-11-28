@@ -35,6 +35,7 @@
         <module>shopflow-wal</module>
         <module>shopflow-lsm</module>
         <module>shopflow-btree</module>
+        <module>shopflow-mvcc</module>
         <module>inventory-service</module>
         <module>order-service</module>
         <module>notification-service</module>

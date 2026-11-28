@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.shopflow</groupId>
+        <artifactId>shopflow-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>shopflow-mvcc</artifactId>
+    <name>shopflow-mvcc</name>
+    <description>Multi-version concurrency control with snapshot isolation: transactions read a consistent
+        snapshot as of their start timestamp (reads never block writes), writes buffer locally and commit
+        under first-committer-wins conflict detection. Demonstrates the write-skew anomaly SI permits. The
+        concurrency layer above a storage engine (PostgreSQL/InnoDB/RocksDB MVCC). Pure Java, unit-tested.</description>
+
+    <!-- Pure Java; test deps inherited from the parent. -->
+</project>

@@ -270,6 +270,36 @@ forgetting that an LSM trades write throughput now for compaction work (and read
 
 ---
 
+## 12. Transactions without blocking reads — MVCC / snapshot isolation (`shopflow-mvcc`)
+
+**Concept.** Keep multiple versions per key so readers never block writers. Each transaction reads a
+consistent snapshot as of its start timestamp; writes commit under first-committer-wins. This is the model
+under PostgreSQL/InnoDB/Oracle/RocksDB — and the layer *above* the storage engine.
+
+**Where in ShopFlow.** `shopflow/shopflow-mvcc`: `MvccStore` (begin → snapshot `get` / buffered `put` →
+`commit`). It's `ledger-service`'s `@Version` optimistic locking generalised: `@Version` *is*
+first-committer-wins at row granularity.
+
+**Q: What are the two rules of snapshot isolation?** (1) A txn reads the version committed as of its start
+timestamp — never a newer commit, never anyone's uncommitted write (reads never block). (2) First-committer-
+wins: on commit, abort if another txn committed a write to a key in your write-set since you started — which
+prevents *lost updates*.
+
+**Q: Is snapshot isolation serializable? Give the counterexample.** No. The conflict check only looks at the
+*write-set*, so two txns that read overlapping data but write *disjoint* keys both commit — **write skew**
+(two on-call doctors each go off-duty seeing the other is on; nobody's left). PostgreSQL's SERIALIZABLE (SSI)
+adds read-dependency tracking on top of SI to catch exactly these.
+
+**Q: A `commit()` returned false — what do you do?** Retry: begin a fresh transaction (new snapshot), re-read,
+reapply, commit again. That's the optimistic-concurrency loop (same shape as catching
+`OptimisticLockingFailureException` around a `@Version` entity in the services).
+
+**Common mistake.** Assuming SI = serializable (write skew bites: approval limits, double-booking, balance
+invariants across rows); or holding a read lock "to be safe" and destroying the no-blocking-reads property MVCC
+exists for.
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -287,5 +317,6 @@ forgetting that an LSM trades write throughput now for compaction work (and read
 | …shed overload by delay, not queue length | CoDel (sojourn-time AQM) | `shopflow-resilience` |
 | …absorb a million writes/sec | LSM-tree (memtable + compaction) | `shopflow-lsm` |
 | …serve read-heavy OLTP + range scans | B+tree (high-fanout, in-place) | `shopflow-btree` |
+| …let reads not block writes + prevent lost updates | MVCC / snapshot isolation | `shopflow-mvcc` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
