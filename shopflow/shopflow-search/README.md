@@ -1,8 +1,8 @@
-# shopflow-search — an inverted index with TF-IDF ranking
+# shopflow-search — inverted index (TF-IDF) + autocomplete (trie)
 
-How a product-catalog search box actually works — and the data structure behind Lucene, Elasticsearch and
-every web search engine: the **inverted index**, plus boolean retrieval and **TF-IDF** ranking. Pure Java,
-fully unit-tested.
+How a product-catalog search box actually works — the data structure behind Lucene, Elasticsearch and every
+web search engine: the **inverted index** with boolean retrieval and **TF-IDF** ranking, plus a **trie-backed
+autocomplete** for the search-as-you-type suggestions. Pure Java, fully unit-tested.
 
 > Plain library like `shopflow-outbox` — never boots.
 
@@ -54,6 +54,29 @@ ix.index("sku-1", "red hat");                                     // re-index = 
 ix.remove("sku-2");
 ```
 
+## Autocomplete (typeahead) — a trie
+The search box also needs to *suggest* as the shopper types: `Autocomplete` answers "all terms starting with
+`pre`" on every keystroke. A hash map can't do prefixes and scanning the dictionary is O(terms) per key; a
+**trie** (prefix tree) stores terms by shared character path, so walking to the prefix node is O(prefix) and
+every completion hangs beneath it — independent of dictionary size.
+
+```
+add run, running, rug, red:          complete("ru") → walk r→u, collect {run, running, rug}
+   r ─ u ─ n*(run) ─ n…g*(running)   ranked by weight (popularity), top-k returned
+        └─ g*(rug)
+   r ─ e ─ d*(red)
+```
+Each term carries a **weight** (popularity / sales / search volume) and `complete(prefix, k)` returns the
+top-k by weight — "what people usually mean" beats alphabetical. This version collects the completions then
+takes top-k; production precomputes the **top-k at each node** so a keystroke is O(prefix + k) with no subtree
+walk.
+```java
+var ac = new Autocomplete();
+ac.add("running shoes", 1200);   // weight = how often it's searched/bought
+ac.add("running socks", 300);
+ac.complete("run", 5);           // [running shoes(1200), running socks(300), …]
+```
+
 ## Where it fits in shopflow
 It's the product-search feature of an e-commerce catalog (`inventory`/catalog data) — the thing a shopper
 types into. It also connects to the storage modules: a search index is itself stored as immutable **segments
@@ -67,3 +90,6 @@ sums tf·idf across terms (p2 > p1 > p3) and an unknown term returns nothing; bo
 (and a missing term yields no match); a term in **every** document has **zero idf**; document frequency and
 count are tracked; re-indexing replaces a document and `remove` deletes it; null args rejected. Mirrored by a
 standalone JDK-17 harness (exact TF-IDF scores verified).
+`AutocompleteTest`: completions ranked by weight; top-k limiting; a full word is a prefix of itself; unknown
+prefix returns nothing; re-adding updates weight without growing size; ties break by term for stable order;
+bad args rejected. Also harness-verified.

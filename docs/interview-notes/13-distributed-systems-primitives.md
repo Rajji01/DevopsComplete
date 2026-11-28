@@ -379,8 +379,14 @@ term membership, and intersecting two short postings lists is far cheaper than s
 the same compaction as `shopflow-lsm`; postings are kept sorted for fast intersection (`shopflow-skiplist`).
 Search is a read-optimised LSM with a relevance-scoring read path.
 
-**Common mistake.** `LIKE '%word%'` on a SQL column for real search (full scan, no ranking, no relevance); or
-forgetting IDF, so common words drown the signal.
+**Q: How would you build the autocomplete / typeahead box?** A **trie** (prefix tree): `shopflow-search`'s
+`Autocomplete`. Walking to the prefix node is O(prefix length), and completions hang beneath it independent of
+dictionary size (a hash map can't do prefixes; scanning is O(terms)/keystroke). Rank completions by a
+**weight** (popularity/sales) and return top-k — production precomputes the top-k *at each node* so a
+keystroke is O(prefix + k) with no subtree walk.
+
+**Common mistake.** `LIKE '%word%'` on a SQL column for real search (full scan, no ranking, no relevance);
+forgetting IDF, so common words drown the signal; or using `LIKE 'pre%'` for typeahead instead of a trie.
 
 ---
 
@@ -405,5 +411,6 @@ forgetting IDF, so common words drown the signal.
 | …get full serializability under high contention | two-phase locking (+ deadlock detect) | `shopflow-2pl` |
 | …commit a transaction atomically across nodes | two-phase commit (vs saga) | `shopflow-2pc` |
 | …build a product search box with relevance | inverted index + TF-IDF | `shopflow-search` |
+| …suggest completions as the user types | trie autocomplete (top-k by weight) | `shopflow-search` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
