@@ -41,6 +41,7 @@
         <module>shopflow-search</module>
         <module>shopflow-raft</module>
         <module>shopflow-quorum</module>
+        <module>shopflow-idempotency</module>
         <module>inventory-service</module>
         <module>order-service</module>
         <module>notification-service</module>

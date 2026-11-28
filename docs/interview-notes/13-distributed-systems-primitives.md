@@ -443,6 +443,34 @@ consistent. And thinking higher N alone helps consistency (it's the R+W relation
 
 ---
 
+## 18. Exactly-once effect — idempotency keys (`shopflow-idempotency`)
+
+**Concept.** Networks retry, so a request can arrive twice. An **idempotency key** makes the *side effect*
+happen at most once: run the operation on the first request for a key, cache the result, and **replay** it for
+any retry — never re-running.
+
+**Where in ShopFlow.** `shopflow/shopflow-idempotency`: `IdempotencyStore` (new/in-progress/done states, key
+reuse guard, TTL). The pattern the services already use — order-placement idempotency (Walk 45), the
+`PaymentGateway` per-operation keys (Walk 161), the notification idempotent consumer.
+
+**Q: Client times out on a charge and retries — how do you avoid double-charging?** Idempotency key: the
+server runs once per key and returns the cached result on the retry. The three states — new (run), in-progress
+(reject the concurrent duplicate, 409), done (replay) — are the whole mechanism.
+
+**Q: Exactly-once delivery vs exactly-once effect?** Kafka can't give exactly-once *delivery* across a network
+(it's at-least-once); you get exactly-once *effect* by making the consumer idempotent — dedupe by key so a
+redelivery doesn't repeat the side effect. The outbox (`shopflow-wal`) gets the message out reliably; this
+stops it acting twice.
+
+**Q: Why scope the key per operation?** One key per logical operation (`orderRef:authorize` vs `:capture`) —
+reusing one key across different requests is a bug; Stripe rejects it, and the store flags a fingerprint
+mismatch. (Walk 161 fixed exactly this.)
+
+**Common mistake.** Deduping on a natural id that isn't unique per attempt; or never expiring/releasing a key
+(a transient failure wedges the client out forever).
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -467,5 +495,6 @@ consistent. And thinking higher N alone helps consistency (it's the R+W relation
 | …suggest completions as the user types | trie autocomplete (top-k by weight) | `shopflow-search` |
 | …elect one leader / run on exactly one pod | Raft leader election (terms + quorum) | `shopflow-raft` |
 | …dial read/write consistency per operation | tunable quorum (R + W > N) | `shopflow-quorum` |
+| …stop a retry from charging twice | idempotency keys (exactly-once effect) | `shopflow-idempotency` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
