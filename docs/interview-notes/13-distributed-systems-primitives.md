@@ -300,6 +300,34 @@ exists for.
 
 ---
 
+## 13. Serializable concurrency by locking — two-phase locking (`shopflow-2pl`)
+
+**Concept.** The *pessimistic* alternative to MVCC: acquire a lock before you touch a row and block anyone who
+conflicts. Two phases (acquire-only, then release-only) make schedules conflict-**serializable**. The cost is
+blocking and deadlock.
+
+**Where in ShopFlow.** `shopflow/shopflow-2pl`: `LockManager` (shared/exclusive locks + S/X compatibility,
+strong-strict: hold to commit, + wait-for-graph deadlock detection). The machinery behind Postgres
+`SERIALIZABLE` / `SELECT … FOR UPDATE`. (Not `shopflow-lock` — that's a *distributed* mutex across services.)
+
+**Q: 2PL vs snapshot isolation — which and when?** 2PL = pessimistic, serializable, but blocks and can
+deadlock → good under high contention. SI (`shopflow-mvcc`) = optimistic, never blocks reads, but allows write
+skew → good for read-heavy/low-contention. Same read-modify-write under contention: 2PL blocks the second txn;
+SI lets both run and aborts one at commit.
+
+**Q: Why is 2PL serializable but SI isn't?** 2PL takes a *read* (shared) lock too, so a read-write conflict
+blocks — the dependency SI's write-set-only check misses. The doctors write-skew that SI permits becomes a
+**deadlock** under 2PL (both block on each other's read lock), forcing a serial outcome.
+
+**Q: How do you detect a deadlock?** Build a wait-for graph (edge T→U when T blocks behind U) and look for a
+**cycle**; abort a victim to break it. (Alternatives: Wait-Die / Wound-Wait timestamp schemes prevent cycles.)
+
+**Common mistake.** Releasing a lock early "to improve throughput" — that breaks the two-phase rule and loses
+serializability; or ignoring deadlock (2PL does not prevent it, you must detect + abort or use a prevention
+scheme).
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -318,5 +346,6 @@ exists for.
 | …absorb a million writes/sec | LSM-tree (memtable + compaction) | `shopflow-lsm` |
 | …serve read-heavy OLTP + range scans | B+tree (high-fanout, in-place) | `shopflow-btree` |
 | …let reads not block writes + prevent lost updates | MVCC / snapshot isolation | `shopflow-mvcc` |
+| …get full serializability under high contention | two-phase locking (+ deadlock detect) | `shopflow-2pl` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.

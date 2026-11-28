@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.shopflow</groupId>
+        <artifactId>shopflow-parent</artifactId>
+        <version>1.0.0-SNAPSHOT</version>
+    </parent>
+
+    <artifactId>shopflow-2pl</artifactId>
+    <name>shopflow-2pl</name>
+    <description>Two-phase locking: a transaction lock manager with shared/exclusive locks and an S/X
+        compatibility matrix, strong-strict 2PL semantics (hold locks to commit), plus wait-for-graph deadlock
+        detection. The pessimistic concurrency-control counterpart to shopflow-mvcc's optimistic snapshot
+        isolation — serializable, but it can deadlock. Pure Java, fully unit-tested.</description>
+
+    <!-- Pure Java; test deps inherited from the parent. -->
+</project>
