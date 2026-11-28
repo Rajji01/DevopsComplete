@@ -357,6 +357,33 @@ compensations.
 
 ---
 
+## 15. Full-text search — inverted index + TF-IDF (`shopflow-search`)
+
+**Concept.** To find which documents contain a word without scanning them all, invert the mapping: each
+**term → postings list** of the documents that contain it. Boolean queries intersect lists; ranked queries
+score with TF-IDF.
+
+**Where in ShopFlow.** `shopflow/shopflow-search`: `InvertedIndex` (`search` ranked, `searchAll` boolean AND).
+The product-catalog search box; the structure behind Lucene/Elasticsearch.
+
+**Q: How does a search box return the *best* matches, not just matches?** TF-IDF: `tf·log(N/df)` summed over
+query terms. TF rewards repetition within a doc; IDF discounts words common across the corpus — a word in
+every doc gets `log(N/N)=0`, so "the"/"sale" can't dominate without a stop-word list. Production uses **BM25**
+(tf saturation + length normalisation); plain tf·idf is its `k=∞,b=0` case.
+
+**Q: Why an inverted index instead of scanning or a B-tree on the text column?** A B-tree indexes whole values
+for exact/prefix match; it can't answer "contains word X" across free text. The inverted index is built *for*
+term membership, and intersecting two short postings lists is far cheaper than scanning the catalog.
+
+**Q: How does search relate to the storage engines?** A Lucene index is immutable **segments that merge** —
+the same compaction as `shopflow-lsm`; postings are kept sorted for fast intersection (`shopflow-skiplist`).
+Search is a read-optimised LSM with a relevance-scoring read path.
+
+**Common mistake.** `LIKE '%word%'` on a SQL column for real search (full scan, no ranking, no relevance); or
+forgetting IDF, so common words drown the signal.
+
+---
+
 ## The one-line map (for the rapid-fire round)
 
 | "How would you…" | Primitive | Module |
@@ -377,5 +404,6 @@ compensations.
 | …let reads not block writes + prevent lost updates | MVCC / snapshot isolation | `shopflow-mvcc` |
 | …get full serializability under high contention | two-phase locking (+ deadlock detect) | `shopflow-2pl` |
 | …commit a transaction atomically across nodes | two-phase commit (vs saga) | `shopflow-2pc` |
+| …build a product search box with relevance | inverted index + TF-IDF | `shopflow-search` |
 
 Every row is real, tested code with a README — say "in my repo, `<module>`…" and give the path.
