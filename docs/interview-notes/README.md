@@ -17,6 +17,7 @@ Every file follows the same pattern: **concept → how ShopFlow uses it (with fi
 | 11 | [Security, caching, performance, tracing](11-security-caching-performance.md) | OAuth2/JWT (incl. audience validation), ArchUnit guardrail, Spring Cache + Redis, rate limiting, virtual threads, k6 (`loadtest/flash-sale.js`), tracing with Tempo/Loki |
 | 12 | [Hard interview questions](12-hard-interview-questions.md) | Senior-level follow-ups and curveballs across all topics |
 | 13 | [Distributed-systems primitives](13-distributed-systems-primitives.md) | System-design / senior rounds: the `shopflow-*` technique libs (CRDTs, logical clocks, HLL/DDSketch, consistent hashing + Maglev, GCRA, WAL, AIMD, PeakEWMA latency-aware LB, φ-accrual failure detection, CoDel overload shedding, LSM-tree vs B+tree storage engines, MVCC/snapshot isolation, 2PL/deadlock detection, 2PC-vs-saga, inverted-index/TF-IDF search, Raft leader election, tunable quorums R+W>N) mapped to the question each answers |
+| 14 | [System design: composing the primitives](14-system-design-compositions.md) | The design round: five classic questions (rate limiter, URL shortener, news feed, search, payment ledger) answered by *composing* the `shopflow-*` modules, with the trade-offs you'd defend |
 
 ## How to prepare (not just read)
 
