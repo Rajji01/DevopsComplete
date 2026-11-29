@@ -31,6 +31,16 @@ class UlidGeneratorTest {
     }
 
     @Test
+    void clockGoingBackwardStillSortsMonotonically() {
+        var g = new UlidGenerator(clock, seeded);
+        now.set(1_700_000_000_050L);
+        String a = g.nextId();
+        now.set(1_700_000_000_010L);   // clock steps BACKWARDS 40ms (NTP correction)
+        String b = g.nextId();
+        assertThat(b.compareTo(a)).as("a backward clock must not produce an id that sorts before an earlier one").isGreaterThan(0);
+    }
+
+    @Test
     void monotonicWithinTheSameMillisecond() {
         var g = new UlidGenerator(clock, seeded);
         String a = g.nextId();

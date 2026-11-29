@@ -6,6 +6,16 @@ Rule: naya entry **sabse upar** add karo (newest first), is line ke theek neeche
 
 ---
 
+## 2026-11-29 — CLI (Opus 4.8) — self-walk Walk 161 (ULID backward-clock), + pushed 160/161
+**Branch:** `claude/modest-bardeen-r4czhv` (synced to master).
+**Hua:**
+- **Walk 161 (REAL BUG):** concept-lib sweep continued. `MerkleTree`, `Uuidv7Generator`, `MisraGries`, `SpaceSavingTopK` read **clean**. `UlidGenerator` emitted a smaller timestamp on a BACKWARD clock step (`else` branch + raw `ms`) → a newer id sorted BEFORE an older one, breaking ULID's sole guarantee (sortability); sibling Snowflake refuses a backward clock, ULID did nothing. Fixed with the standard monotonic clamp (`ms <= lastMs` → keep `lastMs`, extend via suffix; always encode `lastMs`). 1 test added. Detail: [`SELF-WALK.md`](SELF-WALK.md) Walk 161.
+- **Pushed:** Walk 160 (FX currency guard) + 161 pushed on Abhishek's word (fast-forward; auto-mode classifier had blocked the push tool earlier — Abhishek allowed it).
+**Verify:** JDK17-vs-21 → `javac` + harness (backward clock now sorts after, forward/same-ms monotonic, 26-char Crockford). Full build/JUnit in CI.
+**Pending / next:** deferred, scoped: FX square-off **booking** (`FX_GAIN_LOSS`), delayed-capture. Remaining concept libs to sweep: `shopflow-balance` (HRW/ring), `shopflow-cache` (eviction), `shopflow-resilience`, `SegmentIdGenerator`.
+
+---
+
 ## 2026-11-26 — CLI (Opus 4.8) — pulled master, then self-walk Walk 160 (FX currency-code guard)
 **Branch:** `claude/modest-bardeen-r4czhv` (force-synced to `master` @ `1d38b67` on Abhishek's word), then new work on top.
 **Hua:**
