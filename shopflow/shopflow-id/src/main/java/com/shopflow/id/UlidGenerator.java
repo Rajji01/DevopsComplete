@@ -39,15 +39,22 @@ public final class UlidGenerator implements IdGenerator {
     @Override
     public synchronized String nextId() {
         long ms = clock.getAsLong();
-        if (ms == lastMs) {
-            if (!incrementSuffix()) {   // overflowed all 80 bits in one ms (never happens in practice)
+        // A ULID's entire value proposition is that string order == time order. If the wall clock steps
+        // BACKWARDS (NTP correction, leap second, VM migration), emitting the smaller raw timestamp would
+        // sort a newly-issued id BEFORE one already handed out — silently breaking sortability, the one
+        // thing callers rely on. So clamp: treat "not strictly newer than the last tick we issued" exactly
+        // like the same millisecond and keep ordering via the incrementing suffix. (The sibling
+        // SnowflakeIdGenerator REFUSES a backward clock; ULID's standard monotonic factory clamps instead.)
+        if (ms <= lastMs) {
+            if (!incrementSuffix()) {   // 2^80 ids in one tick (never in practice): borrow the next ms
+                lastMs++;
                 fillSuffix();
             }
         } else {
             lastMs = ms;
             fillSuffix();
         }
-        return encodeTime(ms) + encodeSuffix();
+        return encodeTime(lastMs) + encodeSuffix();   // always the monotonic lastMs, never a smaller raw ms
     }
 
     private void fillSuffix() {
