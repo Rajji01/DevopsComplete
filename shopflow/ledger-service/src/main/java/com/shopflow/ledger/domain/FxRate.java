@@ -21,12 +21,8 @@ import java.time.Instant;
 public record FxRate(String base, String quote, BigDecimal rate, Instant capturedAt) {
 
     public FxRate {
-        if (base == null || base.length() != 3) {
-            throw new IllegalArgumentException("base must be an ISO-4217 code, got: " + base);
-        }
-        if (quote == null || quote.length() != 3) {
-            throw new IllegalArgumentException("quote must be an ISO-4217 code, got: " + quote);
-        }
+        Money.requireCurrencyCode(base);
+        Money.requireCurrencyCode(quote);
         if (base.equals(quote)) {
             throw new IllegalArgumentException("base and quote must differ, both were " + base);
         }

@@ -7,6 +7,7 @@ import java.util.List;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -54,8 +55,8 @@ public class FxController {
             @NotBlank @Size(max = 64) String fromAccount,
             @NotBlank @Size(max = 64) String toAccount,
             @Positive long amountMinor,
-            @NotBlank @Size(min = 3, max = 3) String base,
-            @NotBlank @Size(min = 3, max = 3) String quote,
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String base,
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String quote,
             @NotNull @Positive BigDecimal rate) {
     }
 
@@ -88,8 +89,8 @@ public class FxController {
             @NotBlank @Size(max = 64) String fromAccount,
             @NotBlank @Size(max = 64) String toAccount,
             @Positive long amountMinor,
-            @NotBlank @Size(min = 3, max = 3) String base,
-            @NotBlank @Size(min = 3, max = 3) String quote,
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String base,
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String quote,
             @NotNull @Positive BigDecimal rate) {
     }
 
