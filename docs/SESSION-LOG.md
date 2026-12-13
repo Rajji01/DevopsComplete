@@ -654,4 +654,8 @@ Then Abhishek: "khud decide kr, net se nayi cheez search kr, implement kr, fir n
 
 - **Walk 205 (monitoring sweep → test hardening):** read `shopflow/monitoring/alert-rules.yml` alert by alert. Chased a PromQL trap in `LedgerReconExceptions` (`max(unmatched)+max(mismatch)` goes blind if a gauge is absent) → **disproved** it: `ReconciliationService` eagerly registers all recon gauges, so both always present. Real defect was a test gap — cases 16/16b only exercised the `unmatched` term, so a regression dropping the `mismatch` half would stay green. Added **test 16c** (`mismatch=1, unmatched=0 → fires`). No production code changed. promtool NOT run locally (Docker daemon down) — verified by reasoning (16c ≡ test 16 swapped); CI `validate` confirms.
 
-- **Walk 205 git:** committing the monitoring test + docs now; push runs `validate` (promtool) — expected green. Monitoring-only change shouldn't trigger image jobs; if it does, those stay red on the CVE (unrelated). Image-CVE blocker still needs the user's CVE id.
+- **Walk 205 git:** committed `8edb545`, pushed; watcher `bxwk0tlah` confirming the `validate`/promtool job. Image-CVE blocker still needs the user's CVE id.
+
+- **Walk 206 (SLO recording-rules sweep → observation, docs):** finished the monitoring sweep. `slo-rules.yml` + `recording-rules.yml` math is textbook-correct (verified vs promtool tests) — no bug. Real observation: the SLI "bad"/"valid" definitions are factored only for `rate5m`; `rate30m/1h/6h/3d` re-inline → 5 copies, future-edit divergence risk. Documented in STATE §4 with the clean fix (per-window sub-rules). **Did NOT refactor** — unverifiable SLO math (no Docker/promtool here), won't push blind to a green repo. Docs-only.
+
+- **Walk 206 git:** committing docs-only; goes green (path-filtered). Honest saturation note: app code + monitoring now both swept; findings are down to observations/nits, and the one live blocker (image CVE) is owner-blocked on the CVE id.
