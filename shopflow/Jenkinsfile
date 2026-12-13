@@ -54,7 +54,15 @@ pipeline {
                       for overlay in k8s/overlays/*/; do
                         ./kustomize build "$overlay" | ./kubeconform -strict -summary -ignore-missing-schemas -
                       done
-                      docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 check rules /m/alert-rules.yml
+                      # Parity with .github/workflows/shopflow.yml (Walk 207): syntax-check ALL three rule
+                      # files (not just alert-rules), then run the alert UNIT TESTS. Checking only
+                      # alert-rules.yml let a broken recording-/slo-rule or a regressed alert test (e.g. the
+                      # Walk-205 mismatch case) pass Jenkins while GitHub Actions caught it — a silent gap
+                      # behind the "stages are identical" claim at the top of this file.
+                      docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 \
+                        check rules /m/alert-rules.yml /m/recording-rules.yml /m/slo-rules.yml
+                      docker run --rm -v "$PWD/monitoring:/m" --entrypoint promtool prom/prometheus:v3.5.0 \
+                        test rules /m/tests/alerts_test.yml
                     '''
                 }
             }
