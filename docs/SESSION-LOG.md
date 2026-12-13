@@ -650,4 +650,8 @@ Then Abhishek: "khud decide kr, net se nayi cheez search kr, implement kr, fir n
 
 - **Walk 204 (debugging drill D29, docs):** converted the Walk 202–203 CI incident into **`docs/debugging/D29-ci-red-image-scan-tests-green.md`** — "CI red on every image build, tests green" → environmental base-image CVE at the Trivy scan gate. Teaches: failure-shape-before-logs, Actions jobs API for per-step conclusions (no log auth), fixable-CVE triage (bump/pin/suppress), verify vs registry tags API, never ship non-LTS to dodge a scanner, never guess a CVE id into a suppression. CI/supply-chain member of the drill set. README D29 + STATE §1 → D01–D29. Docs-only → goes green even while images are red.
 
-- **Walk 204 git:** committing docs-only now; push → only the ~10 non-image (path-filtered) checks run, all green. The image-CVE blocker is unchanged (still needs the user's CVE id).
+- **Walk 204 git:** committed `c3531cb`, pushed (docs-only). The image-CVE blocker is unchanged (still needs the user's CVE id).
+
+- **Walk 205 (monitoring sweep → test hardening):** read `shopflow/monitoring/alert-rules.yml` alert by alert. Chased a PromQL trap in `LedgerReconExceptions` (`max(unmatched)+max(mismatch)` goes blind if a gauge is absent) → **disproved** it: `ReconciliationService` eagerly registers all recon gauges, so both always present. Real defect was a test gap — cases 16/16b only exercised the `unmatched` term, so a regression dropping the `mismatch` half would stay green. Added **test 16c** (`mismatch=1, unmatched=0 → fires`). No production code changed. promtool NOT run locally (Docker daemon down) — verified by reasoning (16c ≡ test 16 swapped); CI `validate` confirms.
+
+- **Walk 205 git:** committing the monitoring test + docs now; push runs `validate` (promtool) — expected green. Monitoring-only change shouldn't trigger image jobs; if it does, those stay red on the CVE (unrelated). Image-CVE blocker still needs the user's CVE id.
