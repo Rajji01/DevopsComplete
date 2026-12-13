@@ -8,6 +8,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 
@@ -42,7 +43,10 @@ public class LedgerController {
     public record CreateAccountRequest(
             @NotBlank @Size(max = 64) String code,
             @NotNull AccountType type,
-            @NotBlank @Size(min = 3, max = 3) String currency) {
+            // [A-Z]{3}, not just length 3 (Walk 201): a lowercase "jpy" stored on the account is
+            // later rejected when balanceOf wraps it in Money (Walk 199 guard) -> a 500 on balance
+            // read and postings that never match the account's currency. Reject at creation, 400.
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String currency) {
     }
 
     public record LineRequest(
@@ -54,7 +58,9 @@ public class LedgerController {
     public record RecordEntryRequest(
             @NotBlank @Size(max = 100) String idempotencyKey,
             @NotBlank @Size(max = 64) String reference,
-            @NotBlank @Size(min = 3, max = 3) String currency,
+            // [A-Z]{3} for a clean field-level 400, consistent with FxController and the create path
+            // (Walk 201). Money.of below also guards, but a field error beats a domain throw here.
+            @NotBlank @Pattern(regexp = "[A-Z]{3}", message = "must be a 3-letter uppercase ISO-4217 code") String currency,
             @NotEmpty @Valid List<LineRequest> lines) {
     }
 

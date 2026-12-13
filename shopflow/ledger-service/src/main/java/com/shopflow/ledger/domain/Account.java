@@ -44,7 +44,11 @@ public class Account {
     public Account(String code, AccountType type, String currency) {
         this.code = code;
         this.type = type;
-        this.currency = currency;
+        // Same guard as Money/FxRate (Walk 201): an account's currency is read straight back into
+        // Money in LedgerService.balanceOf, so a non-uppercase code here would surface as a 500 on
+        // balance read and never .equals() a valid entry currency. Self-guard the domain object, so
+        // a non-HTTP caller can't bypass the controller's @Pattern either.
+        this.currency = Money.requireCurrencyCode(currency);
     }
 
     @PrePersist
