@@ -7,7 +7,8 @@ import java.util.Random;
  * unlike a {@link CountingBloomFilter} does it in less space with better lookup locality. Instead of setting
  * k bits, it stores a short FINGERPRINT of each item in one of two candidate buckets and resolves collisions
  * by "cuckoo hashing" (kick an existing fingerprint to its alternate bucket to make room). A lookup reads
- * just two buckets; no false negatives, only false positives (a fingerprint collision).
+ * just two buckets; only false positives (a fingerprint collision), and no false negatives — <em>as long as
+ * no insert has failed</em> (see {@link #add} and the trade-offs note for the one exception).
  *
  * <h3>The partial-key cuckoo trick</h3>
  * Normally cuckoo hashing needs the key to compute a slot's alternate location, but a filter only stores
@@ -20,9 +21,16 @@ import java.util.Random;
  * <h3>Trade-offs vs. Bloom</h3>
  * Supports delete (Bloom can't) and typically uses less space than a counting Bloom at the same
  * false-positive rate, with only two bucket reads per lookup (cache-friendly). The cost: inserts can FAIL
- * when the table is near-full and a kick chain exceeds the limit — {@link #add} returns {@code false} rather
- * than silently corrupting, which is your signal to size up. Delete is only safe for items you actually
- * inserted (deleting a never-inserted item can remove a colliding fingerprint).
+ * when the table is near-full and a kick chain exceeds the limit — {@link #add} returns {@code false}, which
+ * is your signal to size up. One caveat behind that failure: an evicted fingerprint is left "homeless" (the
+ * kick chain ran out before it could be reseated), so a FAILED add can drop a fingerprint that belonged to a
+ * previously-inserted item — the one way this filter can produce a false negative. The no-false-negative
+ * guarantee therefore holds for every item inserted <em>before the first failed add</em>; the standard way to
+ * restore it unconditionally is a one-slot "victim cache" that stashes the homeless fingerprint (checked by
+ * {@link #mightContain}). This implementation deliberately keeps the simpler fail-and-size-up contract: treat
+ * a {@code false} from {@link #add} as "this filter is full — grow and rebuild," not "keep using it." Delete
+ * is only safe for items you actually inserted (deleting a never-inserted item can remove a colliding
+ * fingerprint).
  *
  * <p>Not thread-safe: one writer per instance, or guard externally.
  */
